@@ -8,10 +8,11 @@ contract NiveaCoin is ERC20 {
     uint256 public maxSupply; //since supply is unlimited, does this attribute to individual cap or total cap?
 
     // Constants
-    uint8 public constant TIER_BRONZE = 1;
-    uint8 public constant TIER_SILVER = 2;
-    uint8 public constant TIER_GOLD = 3;
-    uint8 public constant TIER_PLATINUM = 4;
+    // uint8 public constant TIER_BRONZE = 1;
+    // uint8 public constant TIER_SILVER = 2;
+    // uint8 public constant TIER_GOLD = 3;
+    // uint8 public constant TIER_PLATINUM = 4;
+    uint256 redemptionCoolDown;
     uint16 public constant MIN_POINTS = 10_000;
     uint16 public constant MAX_POINTS = 50_000;
 
@@ -88,19 +89,33 @@ contract NiveaCoin is ERC20 {
     mapping (address => uint256) lastRedemptionTime;
     mapping (address => uint216) totalTokenBurned;
     mapping (address => uint256) lifeTimeEarned;
-    mapping (uint8 => uint256) tierThreshold;
-    mapping (uint8 => uint256) tierBonusBP;
+    mapping (tier => uint256) tierThreshold;
+    mapping (tier => uint256) tierBonusBP;
 
     constructor(
         string memory _name,
-        string memory _symbol
-    ) ERC20(_name, _symbol) {}
+        string memory _symbol,
+        uint256 _redemptionCoolDownPeriod
+    ) ERC20(_name, _symbol) {
+        redemptionCoolDown = _redemptionCoolDownPeriod;
 
-    mapping (uint32 => string) public workers;
-    uint32 public workersCount = 0;
+        owner = payable(msg.sender);
+        tierThreshold[tier.TIER_BRONZE] = 100;
+        tierThreshold[tier.TIER_SILVER] = 500;
+        tierThreshold[tier.TIER_GOLD] = 2_000;
+        tierThreshold[tier.TIER_PLATINUM] = 10_000;
 
-    function addWorker(string calldata _workerName) public {
-        workers[workersCount] = _workerName;
-        workersCount += 1;
+        tierBonusBP[tier.TIER_BRONZE] = 10_500;
+        tierBonusBP[tier.TIER_SILVER] = 11_500;
+        tierBonusBP[tier.TIER_GOLD] = 12_500;
+        tierBonusBP[tier.TIER_PLATINUM] = 15_500;
     }
+
+    //MODIFIERS
+
+    modifier OnlyOwner() {
+        require(msg.sender == owner, "401: Unauthorized Access");
+        _;
+    }
+
 }
